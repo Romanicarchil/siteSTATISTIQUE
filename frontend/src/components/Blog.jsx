@@ -1,22 +1,51 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Calendar, Clock, ArrowRight, Search, Tag } from 'lucide-react';
-import { mockArticles } from '../data/mock';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const Blog = () => {
+  const [articles, setArticles] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('Tous');
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   
   const categories = ['Tous', 'Finance', 'Santé', 'Marketing'];
-  
-  const filteredArticles = mockArticles.filter(article => {
-    const matchesCategory = selectedCategory === 'Tous' || article.category === selectedCategory;
-    const matchesSearch = article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         article.keywords.some(keyword => keyword.toLowerCase().includes(searchTerm.toLowerCase()));
-    return matchesCategory && matchesSearch;
-  });
+
+  const fetchArticles = async () => {
+    try {
+      setLoading(true);
+      const params = {};
+      if (selectedCategory !== 'Tous') {
+        params.category = selectedCategory;
+      }
+      if (searchTerm.trim()) {
+        params.search = searchTerm.trim();
+      }
+      
+      const response = await axios.get(`${API}/articles`, { params });
+      setArticles(response.data);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching articles:', err);
+      setError('Erreur lors du chargement des articles');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      fetchArticles();
+    }, 300);
+
+    return () => clearTimeout(debounceTimer);
+  }, [selectedCategory, searchTerm]);
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('fr-CA', {
@@ -25,6 +54,19 @@ const Blog = () => {
       day: 'numeric'
     });
   };
+
+  if (loading) {
+    return (
+      <section id="articles" className="py-20 bg-slate-50">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-4 text-slate-600">Chargement des articles...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="articles" className="py-20 bg-slate-50">
@@ -73,9 +115,17 @@ const Blog = () => {
           </div>
         </div>
 
+        {/* Error State */}
+        {error && (
+          <div className="text-center mb-8">
+            <p className="text-red-600 mb-4">{error}</p>
+            <Button onClick={fetchArticles}>Réessayer</Button>
+          </div>
+        )}
+
         {/* Articles Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
-          {filteredArticles.map((article) => (
+          {articles.map((article) => (
             <Card key={article.id} className="border-slate-200 hover:shadow-xl transition-all duration-300 group overflow-hidden">
               {/* Image */}
               <div className="relative h-48 overflow-hidden">
@@ -97,11 +147,11 @@ const Blog = () => {
                   <div className="flex items-center justify-between text-sm text-slate-500">
                     <div className="flex items-center">
                       <Calendar className="w-4 h-4 mr-1" />
-                      {formatDate(article.publishDate)}
+                      {formatDate(article.publish_date)}
                     </div>
                     <div className="flex items-center">
                       <Clock className="w-4 h-4 mr-1" />
-                      {article.readTime}
+                      {article.read_time}
                     </div>
                   </div>
 
@@ -149,7 +199,7 @@ const Blog = () => {
         </div>
 
         {/* Empty State */}
-        {filteredArticles.length === 0 && (
+        {articles.length === 0 && !loading && (
           <div className="text-center py-12">
             <div className="text-slate-400 mb-4">
               <Search className="w-12 h-12 mx-auto" />
@@ -158,18 +208,13 @@ const Blog = () => {
               Aucun article trouvé
             </h3>
             <p className="text-slate-500">
-              Essayez de modifier vos critères de recherche
+              {searchTerm || selectedCategory !== 'Tous' 
+                ? 'Essayez de modifier vos critères de recherche'
+                : 'Les articles seront publiés prochainement'
+              }
             </p>
           </div>
         )}
-
-        {/* Note about mock data */}
-        <div className="text-center">
-          <div className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm">
-            <span className="w-2 h-2 bg-blue-400 rounded-full mr-2"></span>
-            Espace réservé pour vos futurs articles scientifiques
-          </div>
-        </div>
       </div>
     </section>
   );
