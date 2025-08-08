@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
-import { MapPin, Mail, Phone, Linkedin, Calendar, Send } from 'lucide-react';
+import { MapPin, Mail, Phone, Linkedin, Calendar, Send, CheckCircle } from 'lucide-react';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -10,10 +14,12 @@ const Contact = () => {
     company: '',
     subject: '',
     message: '',
-    projectType: 'tableau-bord'
+    project_type: 'tableau-bord'
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -26,21 +32,53 @@ const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setError(null);
     
-    // Simulation d'envoi
-    setTimeout(() => {
-      alert('Merci pour votre message ! Je vous répondrai dans les plus brefs délais.');
+    try {
+      await axios.post(`${API}/contact`, formData);
+      setIsSubmitted(true);
       setFormData({
         name: '',
         email: '',
         company: '',
         subject: '',
         message: '',
-        projectType: 'tableau-bord'
+        project_type: 'tableau-bord'
       });
+    } catch (err) {
+      console.error('Error sending message:', err);
+      setError('Erreur lors de l\'envoi du message. Veuillez réessayer.');
+    } finally {
       setIsSubmitting(false);
-    }, 2000);
+    }
   };
+
+  if (isSubmitted) {
+    return (
+      <section id="contact" className="py-20 bg-white">
+        <div className="container mx-auto px-4">
+          <div className="max-w-2xl mx-auto text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <CheckCircle className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">
+              Message envoyé avec succès !
+            </h2>
+            <p className="text-lg text-slate-600 mb-8">
+              Merci pour votre message. Je vous répondrai dans les plus brefs délais, 
+              généralement sous 24 heures.
+            </p>
+            <Button 
+              onClick={() => setIsSubmitted(false)}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Envoyer un autre message
+            </Button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="contact" className="py-20 bg-white">
@@ -139,6 +177,12 @@ const Contact = () => {
                   Parlez-moi de votre projet
                 </h3>
                 
+                {error && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <p className="text-red-600">{error}</p>
+                  </div>
+                )}
+                
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Basic Info */}
                   <div className="grid md:grid-cols-2 gap-6">
@@ -192,13 +236,13 @@ const Contact = () => {
                     </div>
                     
                     <div>
-                      <label htmlFor="projectType" className="block text-sm font-medium text-slate-700 mb-2">
+                      <label htmlFor="project_type" className="block text-sm font-medium text-slate-700 mb-2">
                         Type de projet
                       </label>
                       <select
-                        id="projectType"
-                        name="projectType"
-                        value={formData.projectType}
+                        id="project_type"
+                        name="project_type"
+                        value={formData.project_type}
                         onChange={handleInputChange}
                         className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       >
