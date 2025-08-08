@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { BarChart3, TrendingUp, Calculator, Users, ArrowRight } from 'lucide-react';
-import { mockServices } from '../data/mock';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const iconMap = {
   BarChart3: BarChart3,
@@ -12,6 +15,40 @@ const iconMap = {
 };
 
 const Services = () => {
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const response = await axios.get(`${API}/services`);
+        setServices(response.data);
+        setError(null);
+      } catch (err) {
+        console.error('Error fetching services:', err);
+        setError('Erreur lors du chargement des services');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchServices();
+  }, []);
+
+  if (loading) {
+    return (
+      <section id="services" className="py-20 bg-slate-50">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-4 text-slate-600">Chargement des services...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="services" className="py-20 bg-slate-50">
       <div className="container mx-auto px-4">
@@ -26,9 +63,16 @@ const Services = () => {
           </p>
         </div>
 
+        {/* Error State */}
+        {error && (
+          <div className="text-center mb-8">
+            <p className="text-red-600">{error}</p>
+          </div>
+        )}
+
         {/* Services Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 mb-12">
-          {mockServices.map((service) => {
+          {services.map((service) => {
             const IconComponent = iconMap[service.icon];
             
             return (
@@ -37,7 +81,7 @@ const Services = () => {
                   <div className="space-y-6">
                     {/* Icon */}
                     <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center group-hover:bg-blue-600 transition-colors duration-300">
-                      <IconComponent className="w-8 h-8 text-blue-600 group-hover:text-white transition-colors duration-300" />
+                      {IconComponent && <IconComponent className="w-8 h-8 text-blue-600 group-hover:text-white transition-colors duration-300" />}
                     </div>
 
                     {/* Content */}
