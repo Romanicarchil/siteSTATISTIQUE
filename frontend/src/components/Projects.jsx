@@ -1,17 +1,78 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { ExternalLink, Calendar, Filter } from 'lucide-react';
-import { mockProjects } from '../data/mock';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const Projects = () => {
+  const [projects, setProjects] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('Tous');
-  const categories = ['Tous', 'Finance', 'Santé', 'Marketing'];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   
-  const filteredProjects = selectedCategory === 'Tous' 
-    ? mockProjects 
-    : mockProjects.filter(project => project.category === selectedCategory);
+  const categories = ['Tous', 'Finance', 'Santé', 'Marketing'];
+
+  const fetchProjects = async (category = null) => {
+    try {
+      setLoading(true);
+      const params = {};
+      if (category && category !== 'Tous') {
+        params.category = category;
+      }
+      
+      const response = await axios.get(`${API}/projects`, { params });
+      setProjects(response.data);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching projects:', err);
+      setError('Erreur lors du chargement des projets');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProjects(selectedCategory);
+  }, [selectedCategory]);
+
+  const handleCategoryChange = (category) => {
+    setSelectedCategory(category);
+  };
+
+  if (loading) {
+    return (
+      <section id="projets" className="py-20 bg-white">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-4 text-slate-600">Chargement des projets...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section id="projets" className="py-20 bg-white">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <p className="text-red-600">{error}</p>
+            <Button 
+              onClick={() => fetchProjects(selectedCategory)}
+              className="mt-4"
+            >
+              Réessayer
+            </Button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="projets" className="py-20 bg-white">
@@ -22,7 +83,7 @@ const Projects = () => {
             Projets Réalisés
           </h2>
           <p className="text-xl text-slate-600 max-w-3xl mx-auto mb-8">
-            Découvrez quelques-uns de mes projets en science des données et tableaux de bord PowerBI
+            Découvrez mes projets en science des données et tableaux de bord PowerBI
           </p>
           
           {/* Category Filter */}
@@ -32,7 +93,7 @@ const Projects = () => {
                 key={category}
                 variant={selectedCategory === category ? "default" : "outline"}
                 size="sm"
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => handleCategoryChange(category)}
                 className={selectedCategory === category 
                   ? "bg-blue-600 hover:bg-blue-700 text-white" 
                   : "border-slate-300 hover:bg-slate-50"
@@ -47,7 +108,7 @@ const Projects = () => {
 
         {/* Projects Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredProjects.map((project) => (
+          {projects.map((project) => (
             <Card key={project.id} className="border-slate-200 hover:shadow-xl transition-all duration-300 group overflow-hidden">
               {/* Image */}
               <div className="relative h-48 overflow-hidden">
@@ -120,13 +181,12 @@ const Projects = () => {
           ))}
         </div>
 
-        {/* Note about mock data */}
-        <div className="text-center mt-12">
-          <div className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm">
-            <span className="w-2 h-2 bg-blue-400 rounded-full mr-2"></span>
-            Projets en cours de développement - Portfolio en construction
+        {/* Empty State */}
+        {projects.length === 0 && !loading && (
+          <div className="text-center mt-12">
+            <p className="text-slate-500">Aucun projet trouvé pour cette catégorie.</p>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );
